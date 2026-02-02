@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>逐题播报 - 练习题</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0b0f14;
+      --card: #121826;
+      --text: #e6edf3;
+      --muted: #9aa4b2;
+      --accent: #6ea8fe;
+      --border: rgba(255,255,255,.12);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --text: #0b1220;
+        --muted: #5b6576;
+        --accent: #2563eb;
+        --border: rgba(0,0,0,.10);
+      }
+    }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: .2px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 24px rgba(0,0,0,.12);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 820px) {
+      .grid { grid-template-columns: 1.1fr .9fr; }
+    }
+    .qno {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+    .question {
+      font-size: 18px;
+      line-height: 1.4;
+      margin: 0 0 10px 0;
+    }
+    .opts {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.6;
+    }
+    .opts li {
+      margin: 4px 0;
+    }
+    .answer {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      background: rgba(255,255,255,.04);
+    }
+    @media (prefers-color-scheme: light) {
+      .answer { background: rgba(37,99,235,.06); }
+    }
+    .answer strong { color: var(--accent); }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: white;
+      font-weight: 600;
+    }
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+    .panel h2 {
+      font-size: 14px;
+      margin: 0 0 10px 0;
+      color: var(--muted);
+      font-weight: 600;
+      letter-spacing: .2px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .row label {
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    select, input[type="range"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      outline: none;
+      font-size: 14px;
+    }
+    input[type="checkbox"] { transform: scale(1.05); }
+    .inline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    .status {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .warn {
+      border-left: 3px solid #f59e0b;
+      padding-left: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>逐题播报（问题 / 选项 / 答案）</h1>
+      <div class="meta" id="meta"></div>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-label="题目">
+        <div class="qno" id="qno">—</div>
+        <p class="question" id="qtext">—</p>
+        <ol class="opts" id="opts"></ol>
+
+        <div class="answer" id="answerBox" style="display:none;">
+          <div><strong>答案：</strong><span id="ansText">—</span></div>
+        </div>
+
+        <div class="controls" aria-label="控制">
+          <button class="primary" id="btnPlay">▶︎ 开始播报</button>
+          <button id="btnPause" disabled>⏸ 暂停</button>
+          <button id="btnPrev">⟵ 上一题</button>
+          <button id="btnNext">下一题 ⟶</button>
+          <button id="btnRepeat">↻ 重播本题</button>
+        </div>
+
+        <div class="status warn" id="status"></div>
+      </section>
+
+      <aside class="card panel" aria-label="播报设置">
+        <h2>播报设置</h2>
+
+        <div class="row">
+          <label>
+            语音（如为空，浏览器将用默认语音）
+            <select id="voiceSelect"></select>
+          </label>
+
+          <label>
+            语速：<span id="rateVal" class="kbd">1.0</span>
+            <input id="rate" type="range" min="0.6" max="1.4" step="0.05" value="1.0" />
+          </label>
+
+          <label>
+            音调：<span id="pitchVal" class="kbd">1.0</span>
+            <input id="pitch" type="range" min="0.6" max="1.4" step="0.05" value="1.0" />
+          </label>
+        </div>
+
+        <div class="inline">
+          <input id="toggleAnswer" type="checkbox" checked />
+          <label for="toggleAnswer" style="color:inherit;">播报答案（会在选项后读出“正确答案”）</label>
+        </div>
+        <div class="inline">
+          <input id="toggleShowAnswer" type="checkbox" />
+          <label for="toggleShowAnswer" style="color:inherit;">页面显示答案</label>
+        </div>
+        <div class="inline">
+          <input id="toggleAuto" type="checkbox" checked />
+          <label for="toggleAuto" style="color:inherit;">自动连播（播完本题后自动下一题）</label>
+        </div>
+
+        <div class="status" style="margin-top:12px;">
+          快捷键：<span class="kbd">空格</span> 播放/暂停，
+          <span class="kbd">←</span>/<span class="kbd">→</span> 上/下一题，
+          <span class="kbd">R</span> 重播
+        </div>
+        <div class="status" style="margin-top:8px;">
+          说明：iOS/Safari 可能需要先点一次“开始播报”才能启用语音合成。
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+  const DATA = [{"id": 1, "question": "“证”的概念是", "options": {"a": "病过程中某一阶段的病理概括", "b": "症状", "c": "疾病名称", "d": "体征"}, "answer": "病过程中某一阶段的病理概括"}, {"id": 2, "question": "补充《黄帝内经》不足的著作", "options": {"a": "金匮要略", "b": "伤寒论", "c": "难经", "d": "脾胃论"}, "answer": "《难经》"}, {"id": 3, "question": "“攻下派”代表", "options": {"a": "李东垣", "b": "刘完素", "c": "张从正", "d": "李中梓"}, "answer": "张从正"}, {"id": 4, "question": "“补土派”代表", "options": {"a": "东垣", "b": "刘完素", "c": "陈无择", "d": "李中梓"}, "answer": "东垣"}, {"id": 5, "question": "“寒凉派”代表", "options": {"a": "张从正", "b": "叶天士", "c": "刘完素", "d": "朱丹溪"}, "answer": "刘完素"}, {"id": 6, "question": "世界万物的构成本原", "options": {"a": "云气", "b": "天气", "c": "地气", "d": "气"}, "answer": "气"}, {"id": 7, "question": "中医学整体观念内涵", "options": {"a": "人体整体+天人统一", "b": "自然整体", "c": "昼夜影响", "d": "人体整体"}, "answer": "人体是一个整体，人和自然界的统一性"}, {"id": 8, "question": "阴阳属性", "options": {"a": "平衡", "b": "绝对", "c": "统一", "d": "相对"}, "answer": "相对的"}, {"id": 9, "question": "人体整体统一性中心", "options": {"a": "五脏", "b": "气血", "c": "六腑", "d": "经络"}, "answer": "五脏"}, {"id": 10, "question": "最早成功运用辨证论治的书", "options": {"a": "内经", "b": "伤寒杂病论", "c": "难经", "d": "小儿药证直诀"}, "answer": "《伤寒杂病论》"}, {"id": 11, "question": "属阳的功能", "options": {"a": "抑制", "b": "滋润", "c": "凝聚", "d": "推动"}, "answer": "推动"}, {"id": 12, "question": "属阴的功能", "options": {"a": "滋润", "b": "推动", "c": "温煦", "d": "兴奋"}, "answer": "滋润"}, {"id": 13, "question": "异病同治关键", "options": {"a": "证候", "b": "疾病", "c": "症状", "d": "体质"}, "answer": "证候"}, {"id": 14, "question": "气的运动产生的变化", "options": {"a": "气动", "b": "气机", "c": "气化", "d": "气变"}, "answer": "气化"}, {"id": 15, "question": "阴阳最初含义", "options": {"a": "上下", "b": "水火", "c": "日光向背", "d": "寒热"}, "answer": "日光的向背"}, {"id": 16, "question": "心神活动的物质基础", "options": {"a": "血", "b": "气", "c": "津", "d": "液"}, "answer": "血"}, {"id": 17, "question": "毛发生长与哪两种物质有关", "options": {"a": "血津", "b": "气血", "c": "精血", "d": "精气"}, "answer": "精与血"}, {"id": 18, "question": "易表现气血两虚的两脏同病", "options": {"a": "心脾", "b": "心肺", "c": "心肝", "d": "肺肾"}, "answer": "心脾两虚"}, {"id": 19, "question": "调节月经与排精的脏", "options": {"a": "肺肾", "b": "脾肾", "c": "肝肾", "d": "心肾"}, "answer": "肝与肾"}, {"id": 20, "question": "喜燥恶湿的脏", "options": {"a": "胃", "b": "胆", "c": "肠", "d": "脾"}, "answer": "脾"}, {"id": 21, "question": "中脘所属", "options": {"a": "胃上口", "b": "胃体", "c": "胃下口", "d": "口唇"}, "answer": "胃体"}, {"id": 22, "question": "“主津”的脏腑", "options": {"a": "肾", "b": "大肠", "c": "小肠", "d": "心"}, "answer": "大肠"}, {"id": 23, "question": "主决断、勇怯", "options": {"a": "脾", "b": "胆", "c": "心", "d": "肝"}, "answer": "胆"}, {"id": 24, "question": "主要体现阴阳关系的脏", "options": {"a": "心肺", "b": "心肾", "c": "肺脾", "d": "脾肾"}, "answer": "心与肾 #"}, {"id": 25, "question": "水液输布的两脏", "options": {"a": "脾肝", "b": "肺肾", "c": "肺脾", "d": "肺肝"}, "answer": "肺与脾"}, {"id": 26, "question": "泄藏互用（肾与）", "options": {"a": "肝", "b": "脾", "c": "心", "d": "肺"}, "answer": "肝"}, {"id": 27, "question": "“人卧血归于”", "options": {"a": "小肠", "b": "肝", "c": "胆", "d": "肺"}, "answer": "肝"}, {"id": 28, "question": "既属五体又属奇恒之腑", "options": {"a": "胆", "b": "骨", "c": "子宫", "d": "脑"}, "answer": "骨"}, {"id": 29, "question": "化生、贮藏精气概括", "options": {"a": "五脏", "b": "奇恒之腑", "c": "脑", "d": "六腑"}, "answer": "五脏"}, {"id": 30, "question": "“孤府”", "options": {"a": "女子胞", "b": "六腑", "c": "三焦", "d": "五脏"}, "answer": "三焦"}, {"id": 31, "question": "脾为气血生化之源基础", "options": {"a": "升清", "b": "统血", "c": "运化水谷精微", "d": "水谷为本"}, "answer": "运化水谷精微"}, {"id": 32, "question": "木的特性", "options": {"a": "炎上", "b": "曲直", "c": "从革", "d": "稼穑"}, "answer": "曲直"}, {"id": 33, "question": "肝脾不和属", "options": {"a": "木克土", "b": "木乘土", "c": "土乘木", "d": "木侮土"}, "answer": "木乘土"}, {"id": 34, "question": "阴阳转化特点", "options": {"a": "量变", "b": "绝对", "c": "必然", "d": "有条件"}, "answer": "有条件的"}, {"id": 35, "question": "阴阳互根体现", "options": {"a": "重阴必阳", "b": "阴损及阳", "c": "阳胜阴病", "d": "阳病治阴"}, "answer": "阴损及阳"}, {"id": 36, "question": "相侮传变", "options": {"a": "脾病及肝", "b": "心病及脾", "c": "肾病及肺", "d": "肺病及肾"}, "answer": "脾病及肝"}, {"id": 37, "question": "属阴中之阴时间", "options": {"a": "下午", "b": "前半夜", "c": "上午", "d": "后半夜"}, "answer": "前半夜"}, {"id": 38, "question": "长夏归属", "options": {"a": "木", "b": "火", "c": "水", "d": "土"}, "answer": "土"}, {"id": 39, "question": "“血府”", "options": {"a": "血", "b": "脉", "c": "肝", "d": "冲脉"}, "answer": "脉"}, {"id": 40, "question": "“阴在内，阳之守也”说明", "options": {"a": "制约", "b": "互根", "c": "消长", "d": "交感"}, "answer": "互根"}];
+
+  // State
+  let idx = 0;
+  let isSpeaking = false;
+  let queuedAutoAdvance = false;
+
+  // Elements
+  const metaEl = document.getElementById('meta');
+  const qnoEl = document.getElementById('qno');
+  const qtextEl = document.getElementById('qtext');
+  const optsEl = document.getElementById('opts');
+  const ansTextEl = document.getElementById('ansText');
+  const answerBoxEl = document.getElementById('answerBox');
+  const statusEl = document.getElementById('status');
+
+  const btnPlay = document.getElementById('btnPlay');
+  const btnPause = document.getElementById('btnPause');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnRepeat = document.getElementById('btnRepeat');
+
+  const voiceSelect = document.getElementById('voiceSelect');
+  const rateEl = document.getElementById('rate');
+  const pitchEl = document.getElementById('pitch');
+  const rateVal = document.getElementById('rateVal');
+  const pitchVal = document.getElementById('pitchVal');
+
+  const toggleAnswer = document.getElementById('toggleAnswer');
+  const toggleShowAnswer = document.getElementById('toggleShowAnswer');
+  const toggleAuto = document.getElementById('toggleAuto');
+
+  // Speech utils
+  function getPreferredVoice() {
+    const voices = window.speechSynthesis?.getVoices?.() || [];
+    const chosenName = voiceSelect.value;
+    let v = voices.find(x => x.name === chosenName);
+    if (v) return v;
+
+    // If user didn't choose, prefer zh voices if available
+    const zh = voices.find(x => (x.lang || '').toLowerCase().startsWith('zh'));
+    return zh || voices[0] || null;
+  }
+
+  function fillVoices() {
+    const voices = window.speechSynthesis?.getVoices?.() || [];
+    // Keep selection if possible
+    const current = voiceSelect.value;
+    voiceSelect.innerHTML = '';
+    const opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = '（默认）';
+    voiceSelect.appendChild(opt0);
+
+    voices.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      opt.textContent = `${v.name} — ${v.lang}`;
+      voiceSelect.appendChild(opt);
+    });
+    if (current) voiceSelect.value = current;
+  }
+
+  function speak(text, onEnd) {
+    if (!('speechSynthesis' in window)) {
+      statusEl.textContent = '⚠️ 当前浏览器不支持语音播报（speechSynthesis）。建议用 Chrome / Edge / Safari 新版。';
+      return;
+    }
+    window.speechSynthesis.cancel(); // stop any ongoing speech
+    const utter = new SpeechSynthesisUtterance(text);
+    const v = getPreferredVoice();
+    if (v) utter.voice = v;
+    utter.rate = parseFloat(rateEl.value);
+    utter.pitch = parseFloat(pitchEl.value);
+    // Hint language
+    utter.lang = (v && v.lang) ? v.lang : 'zh-CN';
+
+    isSpeaking = true;
+    btnPlay.disabled = true;
+    btnPause.disabled = false;
+    statusEl.textContent = '🔊 正在播报…';
+
+    utter.onend = () => {
+      isSpeaking = false;
+      btnPlay.disabled = false;
+      btnPause.disabled = true;
+      statusEl.textContent = '✅ 播报结束';
+      if (onEnd) onEnd();
+    };
+    utter.onerror = (e) => {
+      isSpeaking = false;
+      btnPlay.disabled = false;
+      btnPause.disabled = true;
+      statusEl.textContent = '⚠️ 播报出错：' + (e.error || 'unknown');
+    };
+    window.speechSynthesis.speak(utter);
+  }
+
+  function pause() {
+    if (!('speechSynthesis' in window)) return;
+    if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+      window.speechSynthesis.pause();
+      statusEl.textContent = '⏸ 已暂停';
+      btnPlay.disabled = false;
+      btnPause.disabled = false;
+    }
+  }
+
+  function resumeOrPlay() {
+    if (!('speechSynthesis' in window)) return;
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+      statusEl.textContent = '🔊 继续播报…';
+      btnPlay.disabled = true;
+      btnPause.disabled = false;
+      return;
+    }
+    playCurrent();
+  }
+
+  // Rendering
+  function render() {
+    const q = DATA[idx];
+    metaEl.textContent = `共 ${DATA.length} 题 · 当前 ${idx+1} / ${DATA.length}`;
+    qnoEl.textContent = `第 ${q.id} 题`;
+    qtextEl.textContent = q.question || '（无题干）';
+
+    optsEl.innerHTML = '';
+    const keys = Object.keys(q.options || {});
+    const order = ['a','b','c','d'];
+    order.filter(k => keys.includes(k)).forEach(k => {
+      const li = document.createElement('li');
+      li.textContent = `${k.toUpperCase()}. ${q.options[k]}`;
+      optsEl.appendChild(li);
+    });
+
+    ansTextEl.textContent = q.answer || '（无答案）';
+    answerBoxEl.style.display = toggleShowAnswer.checked ? '' : 'none';
+
+    btnPrev.disabled = (idx === 0);
+    btnNext.disabled = (idx === DATA.length - 1);
+  }
+
+  function buildSpokenText(q) {
+    const parts = [];
+    parts.push(`第 ${idx+1} 题。`);
+    parts.push(`题目：${q.question}。`);
+
+    const opts = q.options || {};
+    const order = ['a','b','c','d'];
+    const present = order.filter(k => opts[k]);
+    if (present.length) {
+      parts.push('选项：');
+      present.forEach(k => {
+        // Add slight pause punctuation
+        parts.push(`选项 ${k.toUpperCase()}：${opts[k]}。`);
+      });
+    }
+
+    if (toggleAnswer.checked) {
+      parts.push(`正确答案：${q.answer || '无'}。`);
+    }
+    return parts.join(' ');
+  }
+
+  function playCurrent() {
+    const q = DATA[idx];
+    queuedAutoAdvance = false;
+    const spoken = buildSpokenText(q);
+    speak(spoken, () => {
+      if (toggleAuto.checked && idx < DATA.length - 1) {
+        idx += 1;
+        render();
+        // Ensure voices are ready; then speak next
+        queuedAutoAdvance = true;
+        // Small async to let UI update
+        setTimeout(() => playCurrent(), 150);
+      }
+    });
+  }
+
+  // Events
+  btnPlay.addEventListener('click', () => resumeOrPlay());
+  btnPause.addEventListener('click', () => pause());
+  btnPrev.addEventListener('click', () => {
+    window.speechSynthesis?.cancel?.();
+    idx = Math.max(0, idx - 1);
+    render();
+  });
+  btnNext.addEventListener('click', () => {
+    window.speechSynthesis?.cancel?.();
+    idx = Math.min(DATA.length - 1, idx + 1);
+    render();
+  });
+  btnRepeat.addEventListener('click', () => {
+    window.speechSynthesis?.cancel?.();
+    playCurrent();
+  });
+
+  toggleShowAnswer.addEventListener('change', render);
+  rateEl.addEventListener('input', () => rateVal.textContent = rateEl.value);
+  pitchEl.addEventListener('input', () => pitchVal.textContent = pitchEl.value);
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (window.speechSynthesis?.paused) resumeOrPlay();
+      else if (window.speechSynthesis?.speaking) pause();
+      else playCurrent();
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault(); btnPrev.click();
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault(); btnNext.click();
+    } else if (e.key?.toLowerCase() === 'r') {
+      e.preventDefault(); btnRepeat.click();
+    }
+  });
+
+  // Voice loading (some browsers load async)
+  if ('speechSynthesis' in window) {
+    fillVoices();
+    window.speechSynthesis.onvoiceschanged = fillVoices;
+  } else {
+    statusEl.textContent = '⚠️ 当前浏览器不支持语音播报（speechSynthesis）。';
+  }
+
+  // Init
+  rateVal.textContent = rateEl.value;
+  pitchVal.textContent = pitchEl.value;
+  render();
+  statusEl.textContent = '准备就绪：点击“开始播报”即可从当前题开始连播。';
+</script>
+</body>
+</html>
